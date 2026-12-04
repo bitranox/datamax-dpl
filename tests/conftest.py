@@ -21,6 +21,7 @@ import lib_log_rich.runtime
 import pytest
 import rich_click.rich_click
 from click.testing import CliRunner
+from hypothesis import settings
 from lib_layered_config import Config
 from printer_server import JOIN_SECONDS, PrinterServer
 
@@ -33,6 +34,13 @@ if TYPE_CHECKING:
     from printer_server import Play, Serve
 
     from datamax_dpl.composition import AppServices
+
+# Hypothesis's per-example deadline (200 ms) times one example on the wall clock, so the first
+# example of a property test also pays one-time work (a codec module's import, a cache fill): 334 ms
+# on a gate host at load 13, then 0.03 ms on the replay, which Hypothesis reports as a flaky failure.
+# The tests check what the code returns, never how fast; the performance claims have their own tests.
+settings.register_profile("datamax_dpl", deadline=None)
+settings.load_profile("datamax_dpl")
 
 #: Which platforms each ``os_*`` marker lets a test run on. Registering a marker in pyproject only
 #: silences pytest's unknown-marker warning; without this table a marked test runs everywhere.
