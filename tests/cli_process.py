@@ -10,6 +10,7 @@ with a script the test wrote) and the test's own arguments; no shell is involved
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from typing import IO, TYPE_CHECKING
@@ -25,6 +26,9 @@ MODULE: tuple[str, ...] = ("-m", "datamax_dpl")
 _TIMEOUT = 120.0
 
 _Stream = int | IO[bytes] | None
+#: What a child's environment always keeps from this process's: no Windows program starts without
+#: SYSTEMROOT (Winsock fails with WinError 10106, Python with 'failed to get random numbers').
+_START_VARIABLES = ("SYSTEMROOT",)
 
 
 def start_cli(
@@ -44,7 +48,8 @@ def start_cli(
         entry: What this interpreter runs: the package as a module, or ``("-c", script)``.
         stdout: Where its stdout goes: a pipe by default, or a descriptor the test holds.
         stderr: Where its stderr goes: a pipe by default.
-        env: Its whole environment; None inherits this process's.
+        env: Its whole environment, plus this process's SYSTEMROOT when it has none; None
+            inherits this process's.
         cwd: Its working directory; None inherits this one's.
         pass_fds: Descriptors it inherits beyond the standard three.
     """
@@ -54,10 +59,27 @@ def start_cli(
         [sys.executable, *entry, *args],
         stdout=stdout,
         stderr=stderr,
-        env=None if env is None else dict(env),
+        env=_child_environment(env),
         cwd=cwd,
         pass_fds=tuple(pass_fds),
     )
+
+
+def _child_environment(env: Mapping[str, str] | None) -> dict[str, str] | None:
+    """``env`` as the child's whole environment, plus this process's SYSTEMROOT when ``env`` lacks it.
+
+    None stays None: the child inherits this process's environment.
+    """
+    if env is None:
+        return None
+    given = dict(env)
+    carried = {name: os.environ[name] for name in _START_VARIABLES if _lacks(given, name)}
+    return {**carried, **given}
+
+
+def _lacks(env: Mapping[str, str], name: str) -> bool:
+    """Whether the child would start without ``name`` though this process has it (names compare case-blind)."""
+    return name in os.environ and all(key.upper() != name for key in env)
 
 
 def run_cli(
