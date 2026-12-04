@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
 __all__ = [
+    "CHILD_START_SECONDS",
     "JOIN_SECONDS",
     "ConnectionsServer",
     "ImageModules",
@@ -51,6 +52,12 @@ __all__ = [
 
 #: Longest wait for a server thread to end, and for a client to connect to it.
 JOIN_SECONDS = 5.0
+
+#: Longest wait for a client that is a new ``python -m datamax_dpl`` child: the wait includes the
+#: child's interpreter start, which took about 23 s on a loaded Windows gate host (2026-12-04), so
+#: JOIN_SECONDS closed the port before the first job and the run read as a refused, wedged port.
+#: Only a hang guard: a passing run's server ends on its connection count, never on this wait.
+CHILD_START_SECONDS = 60.0
 
 #: ``struct linger`` switched on with zero seconds: two ints on POSIX, two unsigned shorts on Windows.
 LINGER_ZERO = struct.pack("HH" if sys.platform == "win32" else "ii", 1, 0)
@@ -290,7 +297,8 @@ class ConnectionsServer:
 
     def __init__(self, *, limit: int, status_reply: bytes) -> None:
         self.listener = socket.create_server(("127.0.0.1", 0))
-        self.listener.settimeout(JOIN_SECONDS)
+        # Its print and status clients are child processes, so each accept waits out a child start.
+        self.listener.settimeout(CHILD_START_SECONDS)
         self.port: int = self.listener.getsockname()[1]
         self.connections: list[bytes] = []
         self._limit = limit
