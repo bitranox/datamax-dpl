@@ -285,7 +285,7 @@ def test_a_placeholder_in_qr_data_is_listed_and_filled_from_a_record() -> None:
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=40, deadline=None)
+@settings(max_examples=40)
 @given(data=st.text(alphabet=st.characters(min_codepoint=32, max_codepoint=126), min_size=1, max_size=80))
 def test_any_short_ascii_data_renders_one_download(data: str) -> None:
     result = build_job(qr_label(data=data), RenderOptions(model="generic"))

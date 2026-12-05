@@ -332,7 +332,7 @@ _VALUES = st.recursive(
 _OBJECTS = st.lists(st.dictionaries(_TEXT, _VALUES, max_size=5), max_size=8)
 
 
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=300)
 @given(rows=_OBJECTS, indent=st.booleans())
 def test_streamed_records_equal_a_whole_parse(rows: list[dict[str, object]], indent: bool) -> None:
     data = orjson.dumps(rows, option=orjson.OPT_INDENT_2 if indent else 0)

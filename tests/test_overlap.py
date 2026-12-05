@@ -556,7 +556,7 @@ _QR_MODELS = ("allegro-2", "prodigy-152")
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=120, deadline=None)
+@settings(max_examples=120)
 @example(model="allegro-2", x=11.3, y=0.6, quiet_zone=2, module_dots=2)
 @given(
     model=st.sampled_from(_QR_MODELS),
@@ -601,7 +601,7 @@ _HUNDREDTHS_MM = st.integers(min_value=0, max_value=4000).map(lambda value: valu
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=150, deadline=None)
+@settings(max_examples=150)
 @given(
     x=_HUNDREDTHS_MM,
     y=_HUNDREDTHS_MM,

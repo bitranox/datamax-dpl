@@ -136,7 +136,7 @@ def _same_bitmap(left: Bitmap, right: Bitmap) -> bool:
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=300)
 @given(
     width=st.integers(min_value=1, max_value=41),
     height=st.integers(min_value=1, max_value=4),

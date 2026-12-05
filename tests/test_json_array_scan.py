@@ -26,7 +26,7 @@ _VALUES = st.recursive(
 )
 
 
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=300)
 @given(rows=st.lists(_VALUES, max_size=8), indent=st.booleans())
 def test_the_scan_gives_the_elements_of_a_whole_parse(rows: list[object], indent: bool) -> None:
     data = orjson.dumps(rows, option=orjson.OPT_INDENT_2 if indent else 0)
@@ -53,7 +53,7 @@ def _scanned(data: bytes) -> list[object] | None:
 _NOISE = st.sampled_from([b"[", b"]", b"{", b"}", b",", b'"', b"\\", b":", b" ", b"\n", b"1", b"\x00", b"\xff"])
 
 
-@settings(max_examples=600, deadline=None)
+@settings(max_examples=600)
 @given(rows=st.lists(_VALUES, max_size=6), at=st.integers(min_value=0), noise=_NOISE, mutation=st.integers(0, 2))
 def test_the_scan_takes_exactly_what_a_whole_parse_takes(
     rows: list[object], at: int, noise: bytes, mutation: int

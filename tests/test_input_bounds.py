@@ -250,7 +250,7 @@ def test_explain_survives_a_job_cut_at_every_byte() -> None:
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=300)
 @given(st.binary(max_size=200))
 def test_explain_never_raises_on_arbitrary_bytes(tail: bytes) -> None:
     """Whatever follows a format's start, the answer is commands and problems."""

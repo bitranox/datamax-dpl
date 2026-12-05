@@ -114,7 +114,7 @@ def test_a_patterned_box_whose_outline_fills_it_sends_no_fill() -> None:
 
 
 @pytest.mark.os_agnostic
-@settings(max_examples=60, deadline=None)
+@settings(max_examples=60)
 @given(
     model=st.sampled_from(_POLYGON_MODELS),
     unit=st.sampled_from([Unit.INCH, Unit.MM]),
