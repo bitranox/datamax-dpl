@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-13
+
+### Changed
+
+- Label files, data files (JSON array, JSON object, JSON lines) and `--set` values are read with
+  pydantic-core (through the existing `pydantic-core` dependency) instead of orjson, on every
+  interpreter, free-threaded 3.14t and 3.15t included. orjson is no longer a dependency: it ships no
+  free-threaded build and carries four unpatched advisories (PYSEC-2026-4403 to 4406). What is
+  read and what is refused stays the same: `NaN`, `Infinity`, a number too large to be finite, a
+  lone surrogate escape, a byte order mark and text that is not UTF-8 are refused; an integer
+  outside the 64-bit range is read as a float; nesting deeper than 1024 levels is refused. The
+  wording of a refusal changes with the parser (for example `EOF while parsing an object at line 1
+  column 21` for `unexpected end of data: line 1 column 22 (char 21)`).
+- On Python 3.10 and 3.11 a label file or JSON object data file nested 995 to 1024 levels deep is
+  refused as nested too deep, as a JSON array's element already was.
+- `datamax-dpl schema` writes its JSON with pydantic-core; the output is unchanged.
+- A `--set` value holding a byte that is not valid UTF-8 (on POSIX it reaches Python as a lone
+  surrogate) is kept as the text given, as with orjson; pydantic-core alone raised `TypeError` for
+  it and the command failed.
+
 ## [0.13.1] - 2026-11-22
 
 ### Added

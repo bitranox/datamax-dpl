@@ -176,8 +176,9 @@ def test_every_exception_the_package_defines_shares_the_base() -> None:
 def test_every_exception_a_library_caller_can_meet_is_exported() -> None:
     """Only exceptions no exported call raises to its caller stay out of the root ``__all__``."""
     exported = set(_package_exceptions()) - {
-        # The label input, JSON array and spool errors are the CLI's own: no library function raises them.
+        # The label input, JSON array, JSON reader and spool errors are the CLI's own: no library function raises them.
         "ElementTooDeepError",
+        "JsonRulesError",
         "LabelInputError",
         "MalformedArrayError",
         "SpoolWriteError",

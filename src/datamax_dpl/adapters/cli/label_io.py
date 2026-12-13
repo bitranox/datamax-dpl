@@ -17,12 +17,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, NamedTuple, cast
 
-import orjson
 from pydantic import ValidationError
 
 from ...domain.errors import DatamaxDplError
 from ...domain.label import MAX_POLYGON_POINTS, MAX_POLYGON_POINTS_LIMIT, Label, LongPolygon
 from ...domain.printable import printable
+from . import json_rules
 from .interrupt import raise_if_interrupted
 from .json_array import ElementTooDeepError, MalformedArrayError, array_elements, starts_an_array
 
@@ -127,8 +127,8 @@ def parse_label(data: bytes, *, source: str = "label", bounds: InputBounds = DEF
         LabelInputError: Not JSON, or not a valid label.
     """
     try:
-        document: object = orjson.loads(data)
-    except orjson.JSONDecodeError as exc:
+        document: object = json_rules.loads(data)
+    except json_rules.JsonRulesError as exc:
         raise LabelInputError(f"{source} is not valid JSON: {exc}") from None
     _refuse_long_polygons(document, source=source, bounds=bounds)
     try:
@@ -224,8 +224,8 @@ def _records_from_json_lines(data: bytes, source: str) -> Iterator[dict[str, str
         if not raw.strip():
             continue
         try:
-            parsed: object = orjson.loads(raw)
-        except orjson.JSONDecodeError as exc:
+            parsed: object = json_rules.loads(raw)
+        except json_rules.JsonRulesError as exc:
             raise LabelInputError(f"{source} line {number} is not JSON: {exc}") from None
         yield _as_record(parsed, where=f"{source} line {number}")
 
@@ -364,8 +364,8 @@ def _one_document(data: bytes) -> list[object] | None:
     is read as JSON lines, whose refusal names the line that is not JSON.
     """
     try:
-        document: object = orjson.loads(data)
-    except orjson.JSONDecodeError:
+        document: object = json_rules.loads(data)
+    except json_rules.JsonRulesError:
         return None
     return [document]
 

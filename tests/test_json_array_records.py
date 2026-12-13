@@ -12,12 +12,13 @@ import sys
 import tracemalloc
 from typing import TYPE_CHECKING
 
-import orjson
+import pydantic_core
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from json_depth import READER_STOPS_SHORT_OF_ORJSON
+from json_depth import READER_STOPS_SHORT_OF_THE_RULES
 
+from datamax_dpl.adapters.cli import json_rules
 from datamax_dpl.adapters.cli.label_io import LabelInputError, Records, load_records
 
 if TYPE_CHECKING:
@@ -29,45 +30,45 @@ _SOURCE = "d.json"
 #: The refusal, after "record N", of an element nested deeper than Python 3.10 and 3.11 read.
 _TOO_DEEP = (
     "is nested deeper than Python 3.10 and 3.11 read (about 995 levels);"
-    " Python 3.12 or later reads up to orjson's limit of 1024"
+    " Python 3.12 or later reads up to the limit of 1024"
 )
-#: orjson's refusal of a one-line array nested past its limit, as the JSON lines reading gives it.
-_DEPTH_REFUSAL = "line 1 is not JSON: depth limit exceeded: line 1 column 1026 (char 1025)"
+#: The refusal of a one-line array nested past the rules' limit, as the JSON lines reading gives it.
+_DEPTH_REFUSAL = "line 1 is not JSON: the document nests deeper than 1024 levels"
 
 _REFUSED = [
     pytest.param(
         b'[{"a":"r0"},{"a":"r1"',
-        "line 1 is not JSON: unexpected end of data: line 1 column 22 (char 21)",
+        "line 1 is not JSON: EOF while parsing an object at line 1 column 21",
         id="truncated",
     ),
     pytest.param(
         b'[{"a":"r0"}] x',
-        "line 1 is not JSON: unexpected content after document: line 1 column 14 (char 13)",
+        "line 1 is not JSON: trailing characters at line 1 column 14",
         id="trailing-garbage",
     ),
     pytest.param(
         b'[{"a":"r0"},]',
-        "line 1 is not JSON: trailing comma is not allowed: line 1 column 12 (char 11)",
+        "line 1 is not JSON: trailing comma at line 1 column 13",
         id="trailing-comma",
     ),
     pytest.param(
         b'[{"a":"r0"} {"a":"r1"}]',
-        "line 1 is not JSON: unexpected character, expected ',' or ']': line 1 column 13 (char 12)",
+        "line 1 is not JSON: expected `,` or `]` at line 1 column 13",
         id="missing-comma",
     ),
     pytest.param(
         b'[,{"a":"r0"}]',
-        "line 1 is not JSON: unexpected character, expected a JSON value: line 1 column 2 (char 1)",
+        "line 1 is not JSON: expected value at line 1 column 2",
         id="leading-comma",
     ),
     pytest.param(
         b'[{"a":"r0"}][{"a":"r1"}]',
-        "line 1 is not JSON: unexpected content after document: line 1 column 13 (char 12)",
+        "line 1 is not JSON: trailing characters at line 1 column 13",
         id="two-arrays",
     ),
     pytest.param(
         b'[{"a":"r0"}}',
-        "line 1 is not JSON: unexpected character, expected ',' or ']': line 1 column 12 (char 11)",
+        "line 1 is not JSON: expected `,` or `]` at line 1 column 12",
         id="mismatched-closer",
     ),
     pytest.param(b'"text"', "record 0 is not an object", id="a-string"),
@@ -76,85 +77,83 @@ _REFUSED = [
     pytest.param(b"[ \n ]", "holds no data record", id="empty-array-with-whitespace"),
     pytest.param(
         b'\xef\xbb\xbf[{"a":"r0"}]',
-        "line 1 is not JSON: UTF-8 byte order mark (BOM) is not supported: line 1 column 1 (char 0)",
+        "line 1 is not JSON: UTF-8 byte order mark (BOM) is not supported",
         id="bom",
     ),
     pytest.param(
         b'[\n  {"a": "r0"},\n  {"a": "r1"\n',
-        "line 1 is not JSON: unexpected end of data: line 1 column 2 (char 1)",
+        "line 1 is not JSON: EOF while parsing a list at line 1 column 1",
         id="pretty-truncated",
     ),
     pytest.param(
         b'[\n  {"a": "r0"},\n  {"a": "r1"},\n  {"a" "r2"}\n]\n',
-        "line 1 is not JSON: unexpected end of data: line 1 column 2 (char 1)",
+        "line 1 is not JSON: EOF while parsing a list at line 1 column 1",
         id="pretty-broken-at-record-2",
     ),
     pytest.param(
         b'[{"a":"r0"},\x00{"a":"r1"}]',
-        "line 1 is not JSON: unexpected character, expected a JSON value: line 1 column 13 (char 12)",
+        "line 1 is not JSON: expected value at line 1 column 13",
         id="nul-between-elements",
     ),
     pytest.param(
         b'[{"a":"r\x000"}]',
-        "line 1 is not JSON: unexpected control character in string: line 1 column 9 (char 8)",
+        "line 1 is not JSON: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 9",
         id="nul-in-a-string",
     ),
     pytest.param(
         b"[" * 1025 + b"]" * 1025,
-        # On 3.10 and 3.11 Python's own reader stops first, before orjson's limit is reached.
-        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_ORJSON else _DEPTH_REFUSAL,
+        # On 3.10 and 3.11 Python's own reader stops first, before the rules' limit is reached.
+        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_THE_RULES else _DEPTH_REFUSAL,
         id="one-level-too-deep",
     ),
     pytest.param(
         b"[" * 1024 + b"]" * 1024,
-        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_ORJSON else "record 0 is not an object",
+        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_THE_RULES else "record 0 is not an object",
         id="deepest-taken",
     ),
     pytest.param(
         # Deeper than Python's own JSON reader goes on any version and stack: it stops with a
-        # RecursionError. On 3.12 and later that is past orjson's limit, so orjson's refusal.
+        # RecursionError. On 3.12 and later that is past the rules' limit, so their refusal.
         b"[" * 100_000 + b"]" * 100_000,
-        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_ORJSON else _DEPTH_REFUSAL,
+        f"record 0 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_THE_RULES else _DEPTH_REFUSAL,
         id="far-too-deep",
     ),
     pytest.param(
         b'[1, {"a":"r1"}, ' + b"[" * 100_000 + b"]" * 100_000 + b"]",
         # Named on 3.10 and 3.11, though an earlier record is no object: the array never read clean.
-        f"record 2 {_TOO_DEEP}"
-        if READER_STOPS_SHORT_OF_ORJSON
-        else "line 1 is not JSON: depth limit exceeded: line 1 column 1041 (char 1040)",
+        f"record 2 {_TOO_DEEP}" if READER_STOPS_SHORT_OF_THE_RULES else _DEPTH_REFUSAL,
         id="far-too-deep-after-a-refused-record",
     ),
     pytest.param(
         b'[{"a":"r0}]',
-        "line 1 is not JSON: unexpected end of data: line 1 column 12 (char 11)",
+        "line 1 is not JSON: EOF while parsing a string at line 1 column 11",
         id="unterminated-string",
     ),
     pytest.param(
         b'[{"a":"\\ud800"}]',
-        "line 1 is not JSON: no low surrogate in string: line 1 column 8 (char 7)",
+        "line 1 is not JSON: unexpected end of hex escape at line 1 column 14",
         id="lone-surrogate",
     ),
     pytest.param(b'[{"a":"r0"}]\n{"a":"r1"}\n', "line 1 is not an object", id="array-then-a-line"),
     pytest.param(
         b'\x0c[{"a":"r0"}]',
-        "line 1 is not JSON: unexpected character, expected a JSON value: line 1 column 1 (char 0)",
+        "line 1 is not JSON: expected value at line 1 column 1",
         id="form-feed-is-no-whitespace",
     ),
     pytest.param(
         b'[{"a":"\xff"}]',
-        "line 1 is not JSON: str is not valid UTF-8: surrogates not allowed: line 1 column 1 (char 0)",
+        "line 1 is not JSON: invalid unicode code point at line 1 column 8",
         id="not-utf8",
     ),
     pytest.param(b'[{"a":"r0"}, [1]]', "record 1 is not an object", id="second-element-not-an-object"),
     pytest.param(
         b'[{"a":NaN}]',
-        "line 1 is not JSON: unexpected character, expected a JSON value: line 1 column 7 (char 6)",
+        "line 1 is not JSON: expected value at line 1 column 7",
         id="nan",
     ),
     pytest.param(
         b"[{'a':'r0'}]",
-        "line 1 is not JSON: unexpected character, expected a string key: line 1 column 3 (char 2)",
+        "line 1 is not JSON: key must be a string at line 1 column 3",
         id="single-quotes",
     ),
 ]
@@ -227,7 +226,7 @@ def test_one_level_and_far_too_deep_read_alike(
     A whole parse took it there too, and then str() of the value crashed past the recursion limit.
     """
     data = b'[{"a":' + b"[" * 1022 + b"]" * 1022 + b"}]"
-    if READER_STOPS_SHORT_OF_ORJSON:
+    if READER_STOPS_SHORT_OF_THE_RULES:
         with pytest.raises(LabelInputError) as refused:
             Records(data, _SOURCE)
         assert str(refused.value) == f"{_SOURCE} record 0 {_TOO_DEEP}"
@@ -239,13 +238,13 @@ def test_one_level_and_far_too_deep_read_alike(
 def test_a_huge_single_element_is_read_whole(tmp_path: Path) -> None:
     value = "x" * (4 * 1024 * 1024)
     source = tmp_path / _SOURCE
-    source.write_bytes(orjson.dumps([{"a": value}]))
+    source.write_bytes(pydantic_core.to_json([{"a": value}]))
     assert list(load_records(str(source))) == [{"a": value}]
 
 
 @pytest.mark.os_agnostic
 def test_a_limit_still_counts_an_array_in_full() -> None:
-    data = orjson.dumps([{"a": f"r{number}"} for number in range(10)])
+    data = pydantic_core.to_json([{"a": f"r{number}"} for number in range(10)])
     assert len(Records(data, _SOURCE, limit=3)) == 10
 
 
@@ -335,8 +334,8 @@ _OBJECTS = st.lists(st.dictionaries(_TEXT, _VALUES, max_size=5), max_size=8)
 @settings(max_examples=300)
 @given(rows=_OBJECTS, indent=st.booleans())
 def test_streamed_records_equal_a_whole_parse(rows: list[dict[str, object]], indent: bool) -> None:
-    data = orjson.dumps(rows, option=orjson.OPT_INDENT_2 if indent else 0)
-    expected = orjson.loads(data)
+    data = pydantic_core.to_json(rows, indent=2 if indent else None)
+    expected = json_rules.loads(data)
     records = list(Records(data, _SOURCE))
     assert records == [{key: "" if value is None else str(value) for key, value in row.items()} for row in expected]
 
@@ -350,7 +349,7 @@ def test_streamed_records_equal_a_whole_parse(rows: list[dict[str, object]], ind
     [
         pytest.param(
             b'[{"a":"r0"}, 1, {"a" "r2"}]',
-            "line 1 is not JSON: unexpected character, expected ':' after key: line 1 column 22 (char 21)",
+            "line 1 is not JSON: expected `:` at line 1 column 22",
             id="not-an-object-then-broken",
         ),
         pytest.param(b'[1, {"a":"r1"}, 2]', "record 0 is not an object", id="first-of-two-not-objects"),
@@ -365,21 +364,21 @@ def test_a_record_that_is_no_object_is_refused_only_once_the_array_read_clean(co
 
 
 class _CountedLoads:
-    """``orjson.loads`` with a count of its calls: orjson is the edge where an element is parsed."""
+    """``pydantic_core.from_json`` with a count of its calls: the edge where an element is parsed."""
 
-    def __init__(self, loads: Callable[[bytes], object]) -> None:
+    def __init__(self, loads: Callable[..., object]) -> None:
         self._loads = loads
         self.calls = 0
 
-    def __call__(self, data: bytes) -> object:
+    def __call__(self, data: bytes, **options: object) -> object:
         self.calls += 1
-        return self._loads(data)
+        return self._loads(data, **options)
 
 
 @pytest.mark.os_agnostic
 def test_checking_an_array_parses_each_element_once(monkeypatch: pytest.MonkeyPatch) -> None:
     """Knowing it is one array and counting its records is one pass: two passes cost twice the scan."""
-    counted = _CountedLoads(orjson.loads)
-    monkeypatch.setattr(orjson, "loads", counted)
+    counted = _CountedLoads(pydantic_core.from_json)
+    monkeypatch.setattr(pydantic_core, "from_json", counted)
     records = Records(_array_of(10), _SOURCE)
     assert (counted.calls, len(records)) == (10, 10)

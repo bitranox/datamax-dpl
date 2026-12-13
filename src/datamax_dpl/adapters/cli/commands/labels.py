@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, overload
 
-import orjson
+import pydantic_core
 import rich_click as click
 from pydantic import BaseModel, ConfigDict
 
@@ -388,7 +388,7 @@ def cli_schema(ctx: click.Context) -> None:
 
     def body(_cli_ctx: CLIContext) -> CommandResult:
         schema = Label.model_json_schema()
-        human = orjson.dumps(schema, option=orjson.OPT_INDENT_2).decode("utf-8")
+        human = pydantic_core.to_json(schema, indent=2).decode("utf-8")
         return CommandResult(ok=True, payload=SchemaPayload(label_schema=schema), human=human)
 
     run_command(ctx, command=CommandName.SCHEMA, body=body)

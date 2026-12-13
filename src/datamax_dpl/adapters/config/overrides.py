@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-import orjson
+import pydantic_core
 from lib_layered_config import Config, NotSensitiveKeys
 
 from .loader import NOT_SENSITIVE
@@ -90,11 +91,58 @@ def parse_override(raw: str) -> ConfigOverride:
     )
 
 
+def _refuse_overflow(value: object) -> None:
+    # allow_inf_nan=False refuses the NaN and Infinity literals, but pydantic-core still reads a
+    # literal too large for a float (1e400) as infinity, so the parsed value is walked for one.
+    pending: list[object] = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, float) and math.isinf(item):
+            raise ValueError("non-finite number")
+        if isinstance(item, dict):
+            pending.extend(cast("dict[str, object]", item).values())
+        elif isinstance(item, list):
+            pending.extend(cast("list[object]", item))
+
+
+def json_loads(raw: str) -> object:
+    """Parse JSON with pydantic-core, refusing NaN, Infinity and numbers that overflow.
+
+    pydantic-core parses in Rust and ships free-threaded wheels, so every interpreter, 3.14t
+    and 3.15t included, parses a ``--set`` value the same way.
+
+    Args:
+        raw: JSON text.
+
+    Returns:
+        The parsed value. Integers keep their exact value whatever their size.
+
+    Raises:
+        ValueError: For text that is not JSON, a NaN, Infinity or overflowing number, a lone
+            surrogate escape, or nesting deeper than pydantic-core's limit of 200 levels.
+
+    Examples:
+        >>> json_loads('{"a": [1, 2.5]}')
+        {'a': [1, 2.5]}
+        >>> json_loads("1e400")
+        Traceback (most recent call last):
+        ...
+        ValueError: non-finite number
+    """
+    # Encoded first: a lone surrogate (an argv byte that is not UTF-8, decoded with
+    # surrogateescape) then raises UnicodeEncodeError, a ValueError, where pydantic-core
+    # given the str raises TypeError.
+    value = pydantic_core.from_json(raw.encode("utf-8"), allow_inf_nan=False)
+    _refuse_overflow(value)
+    return value
+
+
 def coerce_value(raw: str) -> CoercedValue:
     """Coerce a raw string value using JSON parsing with string fallback.
 
-    Attempts ``orjson.loads`` first (handling booleans, numbers, null, arrays,
-    objects). Falls back to the raw string if JSON parsing fails.
+    Attempts JSON first (booleans, numbers, null, arrays, objects) with :func:`json_loads`.
+    Falls back to the raw string if JSON parsing fails, which includes a NaN, Infinity or
+    overflowing number.
 
     Args:
         raw: Raw value string from CLI.
@@ -121,8 +169,8 @@ def coerce_value(raw: str) -> CoercedValue:
     if raw == "":
         return ""
     try:
-        return orjson.loads(raw)
-    except (orjson.JSONDecodeError, ValueError):
+        return cast("CoercedValue", json_loads(raw))
+    except ValueError:
         return raw
 
 
@@ -314,6 +362,7 @@ __all__ = [
     "NestedOverrides",
     "apply_overrides",
     "coerce_value",
+    "json_loads",
     "nest_overrides",
     "parse_override",
 ]

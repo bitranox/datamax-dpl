@@ -15,13 +15,13 @@ import tracemalloc
 from importlib import resources
 from typing import TYPE_CHECKING, Any
 
-import orjson
 import pytest
 import tomlkit
 from lib_layered_config import Config
 from printer_server import ImageModules, ModulePrinter
 from pydantic import ValidationError
 
+from datamax_dpl.adapters.cli import json_rules
 from datamax_dpl.adapters.cli import root as cli_mod
 from datamax_dpl.adapters.cli.label_io import (
     MAX_INPUT_BYTES,
@@ -645,7 +645,7 @@ def _cost_beyond_the_json(points: int) -> int:
     document = _polygon(points)
     document["elements"] *= 4
     data = json.dumps(document).encode("utf-8")
-    return _peak_bytes(lambda: parse_label(data)) - _peak_bytes(lambda: orjson.loads(data))
+    return _peak_bytes(lambda: parse_label(data)) - _peak_bytes(lambda: json_rules.loads(data))
 
 
 @pytest.mark.os_agnostic
