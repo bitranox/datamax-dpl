@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from datamax_dpl.adapters.cli import json_rules
@@ -49,8 +51,10 @@ def _same(actual: object, expected: object) -> bool:
 
 def _unwrapped(value: object, levels: int) -> object:
     for _ in range(levels):
-        assert isinstance(value, list) and len(value) == 1
-        value = value[0]
+        assert isinstance(value, list)
+        items = cast("list[object]", value)
+        assert len(items) == 1
+        value = items[0]
     return value
 
 

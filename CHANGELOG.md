@@ -25,6 +25,8 @@ All notable changes to this project are documented here. The format follows
 - A `--set` value holding a byte that is not valid UTF-8 (on POSIX it reaches Python as a lone
   surrogate) is kept as the text given, as with orjson; pydantic-core alone raised `TypeError` for
   it and the command failed.
+- Runtime floors raised: `lib_log_rich>=8.3.1` and `lib-layered-config>=9.1.1`, the releases that
+  dropped orjson too (9.1.1 also keeps an environment value holding such a byte as text).
 
 ## [0.13.1] - 2026-11-22
 

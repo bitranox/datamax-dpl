@@ -10,7 +10,7 @@ import os
 import subprocess
 import sys
 import tracemalloc
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pydantic_core
 import pytest
@@ -335,7 +335,7 @@ _OBJECTS = st.lists(st.dictionaries(_TEXT, _VALUES, max_size=5), max_size=8)
 @given(rows=_OBJECTS, indent=st.booleans())
 def test_streamed_records_equal_a_whole_parse(rows: list[dict[str, object]], indent: bool) -> None:
     data = pydantic_core.to_json(rows, indent=2 if indent else None)
-    expected = json_rules.loads(data)
+    expected = cast("list[dict[str, object]]", json_rules.loads(data))
     records = list(Records(data, _SOURCE))
     assert records == [{key: "" if value is None else str(value) for key, value in row.items()} for row in expected]
 
