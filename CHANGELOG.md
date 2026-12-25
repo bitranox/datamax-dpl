@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-25
+
 ### Changed
 
 - The README is short: what the program is for, what it does and a quick start. The command line,
