@@ -55,8 +55,9 @@ its own label size. The configuration had a single `[printer]` section.
 
 - A second calibration round corrects the first, because the labels print with the factors
   already in use.
-- `calibrate set` is the one command that edits an existing configuration file; `config-deploy` and
-  `config-generate-examples` write the bundled defaults, everything else only reads.
+- `calibrate set` is the one command that edits an existing configuration file; `config-deploy`
+  writes the bundled defaults, `config-generate-examples` writes placeholder files, everything else
+  only reads.
 - `--printer` has two meanings, told apart by the URI prefixes above.
 - The along label uses several labels per print.
 - The 1648-row cutoff and the whole-dot inch unit are measured on one Allegro 2; other models

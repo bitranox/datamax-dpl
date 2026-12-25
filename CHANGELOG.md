@@ -18,6 +18,11 @@ All notable changes to this project are documented here. The format follows
 
 - Documentation: which checks run where (CI and CodeQL do not run on a push), how a release reaches
   PyPI (a Trusted Publisher, no token), and the licence of the preview font.
+- Documentation and the shipped skill: `detect` exits 0 also when the printer answers nothing (every
+  model is then a candidate); `config-generate-examples` writes placeholder files; which line an
+  error in a data file names. The skill alone: a QR Code taller than the label is warned about,
+  `print` to `file:` appends, the DMX 600 and 800 get no `D11`, and `get_config` raises
+  `lib_layered_config.ConfigError`.
 
 ## [0.13.2] - 2026-12-13
 

@@ -56,8 +56,9 @@ A page of this skill: `SKILL.md`, one folder up, has the workflow and the index 
   quiet zone adds 3 mm in total to the width and to the height at 3 dots, 4 mm at 4 dots. Text is
   UTF-8, so `ä` takes 2 bytes and `€` 3. On an Allegro 2 one phone read V13 at 3 dots and codes up
   to V20 at 4 dots fine and struggled with V29 at 3 dots and V40 at 2 dots; that is one phone, not
-  a limit, so test denser codes with the real reader. Nothing checks a QR Code against the label
-  height: a code too tall for the label gets no finding. `"micro": true` allows a Micro QR where the
+  a limit, so test denser codes with the real reader. A code taller than the label gets
+  `element_past_label_edge`, a warning (an error under `--policy strict`), and prints past the
+  edge. `"micro": true` allows a Micro QR where the
   data fits one (else a full code), `"boost_error": true` raises the level where the version has
   room; both default `false`. More sizes:
   <https://github.com/bitranox/datamax-dpl/blob/HEAD/docs/label-spec.md>.

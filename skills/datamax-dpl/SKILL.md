@@ -23,13 +23,14 @@ named). `render` with no `-o` puts the job in `data.dpl` (control bytes as `<STX
 `data.dpl_base64`; `render -o FILE` writes the job to the file, and only when it passed, and still
 prints the envelope; `render -o -` writes the raw bytes to stdout and is refused with `--json`
 (exit 2).
-Exit codes: 0 done, 1 refused (an error finding), 2 could not run (a usage error, bad JSON,
-a data record without a field a placeholder names, unknown model, printer unreachable or silent,
-broken config), 130 interrupted (Ctrl-C, or Ctrl-Break on Windows; for a command that sends, part
-of a job may already have gone), 141 the reader of the output went away. Every other exit code (a
-few commands have their own: `config`, which shows the configuration, exits 78 when it does not
-load), the waits (`timeout`, `status_wait`, `stored_names_wait`) and the batch image-name rules
-are in [exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-retries.md).
+Exit codes: 0 done, 1 refused (an error finding), 2 could not run (a usage error, bad JSON, a data
+record without a field a placeholder names, unknown model, printer unreachable or silent (`detect`
+alone exits 0 on a silent one), broken config), 130 interrupted (Ctrl-C, or Ctrl-Break on Windows;
+for a command that sends, part of a job may already have gone), 141 the reader of the output went
+away. Every other exit code (a few commands have their own: `config`, which shows the
+configuration, exits 78 when it does not load), the waits (`timeout`, `status_wait`,
+`stored_names_wait`) and the batch image-name rules are in
+[exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-retries.md).
 
 ## The loop - labels cost money, so do every step
 
@@ -47,7 +48,10 @@ are in [exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-r
    `data.report_note` says what was cut and which key (`[printer] max_reported_findings`) keeps
    more; `[printer] max_reported_downloads` (1000) caps `data.downloads` the same way. A `record`
    counts the data records from 0 (a CSV header is no record), as `data record 7` in a message
-   does; only an error reading a JSON Lines file names its line in the file, from 1.
+   does. Where an error reading the data file names a line (from 1), only for JSON Lines is it the
+   line to repair: for a CSV file it is the last line read before the broken row, so look at the
+   next one, and a broken JSON array is read as JSON Lines and reports a line of that attempt, not
+   the fault's.
 3. `datamax-dpl preview label.json -o preview.png --model MODEL [--data rows.csv]` and LOOK at
    the PNG. It shows the FIRST record only, so also preview a one-row data file holding the
    longest values. There is no automatic text wrapping or shrinking: long text runs off the edge.
@@ -80,8 +84,10 @@ are in [exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-r
    `serial:///dev/ttyS0?baud=9600&parity=N&bytesize=8&stopbits=1&rtscts=0&xonxoff=0`
    (`serial://COM3?...` on Windows; every parameter is optional, and these values are the
    defaults), `device:///dev/usb/lp0`,
-   `file:PATH` or `file:///abs/path`, or `-` (stdout). Only tcp and serial read answers (`status`,
-   `memory`, `detect`, the upload check).
+   `file:PATH` or `file:///abs/path` (the job is APPENDED to the file; a second print leaves two
+   jobs in it, and `explain` lists the commands of both but exits 1, as it rebuilds a label only
+   from a single format; `render -o FILE` replaces the file instead), or `-` (stdout). Only tcp
+   and serial read answers (`status`, `memory`, `detect`, the upload check).
 
 ## Label JSON
 
@@ -97,9 +103,10 @@ are in [exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-r
 ```
 
 - Lengths are in `unit` (mm by default); `narrow_dots`/`wide_dots` are printer dots
-  (`capabilities MODEL` gives the dpi); one label dot is one printhead dot, because the
-  format sends `D11` unless the label sets `dot_size`. Barcodes print their text line unless
-  `"human_readable": false`. Barcode data never takes `<SOH>`, `<STX>`, `<ESC>` or `<CR>`
+  (`capabilities MODEL` gives the dpi); one label dot is one printhead dot unless the
+  label sets `dot_size`: the format sends no `D` command on the `dmx-600` and `dmx-800`, whose own
+  default is `D11`, and `D11` on every other model, whose default is `D22`. Barcodes print their
+  text line unless `"human_readable": false`. Barcode data never takes `<SOH>`, `<STX>`, `<ESC>` or `<CR>`
   (`barcode_control_character`, `barcode_record_terminator`): binary data holding them is not supported.
   Barcode `data` is at most 255 characters, 3000 for PDF417, counting the PDF417 and DataMatrix
   parameter header (8 and 10 characters): 2992 and 245 characters of data there.
@@ -135,8 +142,13 @@ are in [exit-codes-timeouts-and-retries.md](references/exit-codes-timeouts-and-r
   including features gated by firmware or an option (pass those to `validate`/`render` as
   `--firmware 2.01` / `--option datamatrix`; the minor has two digits, so `3.2` is `3.20`, not
   `3.02`).
-- Unknown model: `datamax-dpl --json detect --printer tcp://HOST:9100` (needs tcp or serial; it
-  only reads status and sends no label) names candidates; otherwise use `generic`, the subset every model has (it has no cutting at all).
+- Unknown model: `datamax-dpl --json detect --printer tcp://HOST:9100` (needs tcp or serial)
+  names candidates. It asks for the serial test, the firmware version and the memory report
+  (`<STX>k`, `<STX>v`, `<STX>KQ`) and sends no label. Read `data.evidence` and
+  `data.detection.reasons` before `candidates`: a printer that answers nothing still gives exit 0
+  and every real model as a candidate, with `serial_test`, `version` and `memory` all null. That is
+  no match; check the channel. When several models are left, use `generic`, the subset every model
+  has (it has no cutting at all).
 - `--policy degrade` (default) applies fallbacks and reports them; `--policy strict` refuses
   instead. Some things have no fallback and are refused either way (mirror on old models, a field
   past the print width, an unsupported symbology, a bad check digit).

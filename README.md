@@ -133,6 +133,6 @@ third parties and may contain errors.
 
 ## License
 
-[MIT License](https://github.com/bitranox/datamax-dpl/blob/main/LICENSE). The preview font Nimbus Sans Bold, which comes with the package, is under the
-GNU AGPL 3 with a font exception:
+MIT, see [LICENSE](https://github.com/bitranox/datamax-dpl/blob/main/LICENSE). The preview font,
+Nimbus Sans Bold by URW, ships unmodified under the GNU AGPL 3 with a font exception, see
 [LICENSE-NimbusSans.txt](https://github.com/bitranox/datamax-dpl/blob/main/src/datamax_dpl/adapters/preview/fonts/LICENSE-NimbusSans.txt).

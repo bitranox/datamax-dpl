@@ -5,9 +5,11 @@ A page of this skill: `SKILL.md`, one folder up, has the workflow and the index 
 ## Exit codes and waits
 
 The general codes (0 done, 1 refused, 2 could not run, 130 interrupted, 141 reader gone) are in
-`SKILL.md`, "Run it". `status` also exits 1 when the printer reports a problem, `explain` when it
-could not read part of the job, and `detect` when no model fits; `config` also uses 22 (no such `--section`) and 78 (the config does
-not load), `config-deploy` 13 (no permission), 78 (its permission settings refused) and 1 (any other
+`SKILL.md`, "Run it". `status` also exits 1 when the printer reports a problem, and `explain` when
+it could not read part of the job or the job holds more than one format. `detect` exits 0 whenever
+it could ask, even when the printer answered nothing (then every real model is a candidate), and 2
+when the connection fails. `config` also uses 22 (no such `--section`) and 78 (the config does not
+load), `config-deploy` 13 (no permission), 78 (its permission settings refused) and 1 (any other
 failure), and `config-generate-examples` 1. A printer that does not answer in time says how long it
 was given (`no complete answer within 0.5 s`): raise `--timeout` (seconds) or `[printer] timeout`. A
 tcp connect the printer or print server refuses (one does for a moment after closing the last job's

@@ -79,7 +79,9 @@ defaults a tcp close waits for a serial line behind a print server as the CLI do
 none. For `print_label` or `print_checked` pass
 `open_printer=functools.partial(open_printer, tuning=...)` in the `PrinterEndpoint`. A bad URI
 raises `ConfigurationError`; `DatamaxDplError` is the base of both, and of every other type the
-package raises, except pydantic's `ValidationError` and a plain `ValueError` for an argument.
+package raises, with three exceptions: pydantic's `ValidationError`, a plain `ValueError` for an
+argument, and `lib_layered_config.ConfigError` from `get_config` for a configuration or `.env` file
+it cannot read or parse.
 
 `list_profiles()` and `get_profile("dmx-600")` return the model profiles (a profile holds what
 `capabilities` shows); `fill_label(label, record)` fills the placeholders for one record;

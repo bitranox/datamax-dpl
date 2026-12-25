@@ -323,7 +323,7 @@ replaces a destination that carries a bad value, or does not parse at all, witho
 
 ### Generate Example Configuration Files
 
-Create example TOML files showing all available options with default values and documentation comments. Useful for learning the configuration structure or creating initial configuration files.
+Write placeholder files that show where each configuration layer is read from. They do not hold this application's options; use `config-deploy` for that.
 
 #### Options Reference
 

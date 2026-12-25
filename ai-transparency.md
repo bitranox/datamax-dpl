@@ -82,3 +82,7 @@ If something does not line up, open an issue.
 
 The code and text are under the MIT License (see [LICENSE](LICENSE)). Anthropic's terms put
 ownership of model output with the user, so the human owns this and answers for it.
+
+The preview font is neither the human's nor the AI's work: Nimbus Sans Bold by URW ships unmodified
+under the GNU AGPL 3 with a font exception (see
+[LICENSE-NimbusSans.txt](src/datamax_dpl/adapters/preview/fonts/LICENSE-NimbusSans.txt)).

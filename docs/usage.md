@@ -210,8 +210,10 @@ printer reports a problem, such as paper out.
 
 ### detect
 
-Asks the printer what it answers and suggests which models fit, with the
-[printer options](#printer-options). Exits 1 when none does.
+Asks the printer for its serial test, firmware version and memory report and suggests which models
+fit, with the [printer options](#printer-options). It sends no label. A printer that answers nothing
+still gives exit code 0 and every real model as a candidate; the reason then reads `the printer
+answered nothing`, and with `--json` all three fields of `data.evidence` are null.
 
 ### memory
 
@@ -304,7 +306,9 @@ Writes the default configuration files. Targets, examples and permission rules a
 
 ### config-generate-examples
 
-Writes example files that show every option with its default.
+Writes placeholder files that show where each configuration layer is read from. They hold a generic
+`[service]` section, not this program's settings: for files with every option and its default, use
+[`config-deploy`](#config-deploy).
 
 | Option              | Meaning                       |
 |---------------------|-------------------------------|
@@ -375,17 +379,18 @@ batch keeps the first findings, past those the first of each code, and the first
 (`[printer] max_reported_findings`, `max_reported_downloads`, 1000 each); `findings_total`,
 `findings_by_code` and `downloads_total` count all of them, and `report_note` says what was cut and
 which key keeps more. A record number
-counts from 0, in a finding's `record` and in every message (`data record 7`); only a JSON line's own
-parse error goes by its line in the file. When the
-command cannot run at all, the envelope carries `error` (the exception type) and `message`
-instead of `data`.
+counts from 0, in a finding's `record` and in every message (`data record 7`). An error reading the
+data file may name a line, counted from 1. For JSON Lines that is the line to repair. For a CSV file
+it is the last line read before the broken row. A broken JSON array is read as JSON Lines, so its
+message names a line of that attempt and not the place of the fault. When the command cannot run at
+all, the envelope carries `error` (the exception type) and `message` instead of `data`.
 
 ## Exit codes
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Done. |
-| 1 | Refused: at least one finding is an error. Nothing more was printed or written; a `--data` batch may have printed earlier labels, and the `record` of the finding says where it stopped. `status` also exits 1 when the printer reports a problem (paper out, for example), `explain` when it could not read part of the job or cannot rebuild it as one label (a job with more than one format, such as a `--data` job of more than one record; every command is still explained), and `detect` when no model fits. |
+| 1 | Refused: at least one finding is an error. Nothing more was printed or written; a `--data` batch may have printed earlier labels, and the `record` of the finding says where it stopped. `status` also exits 1 when the printer reports a problem (paper out, for example), `explain` when it could not read part of the job or cannot rebuild it as one label (a job with more than one format, such as a `--data` job of more than one record; every command is still explained). |
 | 2 | Could not run: unreadable or invalid label, unknown model, bad configuration, printer not reachable. |
 | 130 | Interrupted (Ctrl-C, or Ctrl-Break on Windows). For a command that sends, part of a job may already have been sent. On Windows a Ctrl-C during a wait on a silent socket takes effect only when that wait ends, up to its timeout. |
 | 141 | The reader of the output went away (`datamax-dpl schema \| head -1`); nothing more is said. |
