@@ -189,7 +189,8 @@ configuration that still sets the calibration keys explicitly are in [CONFIG.md]
 ## Long labels on continuous media
 
 One format reaches only so far along the feed (on the Allegro 2, 1648 dot rows, about 201 mm;
-`format_past_max_length` refuses a label past it). A longer label prints as several labels, each
+`format_past_max_length` refuses a label past it, and [CONFIG.md](../CONFIG.md#format-length-deployed-calibration-keys-and-stop-positions)
+says how that limit was measured and how to raise it). A longer label prints as several labels, each
 one segment of it, back to back on continuous media. Measured on one Allegro 2 (firmware CA02
 03.04): on continuous media the printer prints a label's content and then feeds the `<STX>c`
 length (`continuous_length`, else `height`) on top of it, so that length is the blank paper after

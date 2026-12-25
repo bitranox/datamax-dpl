@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The README is short: what the program is for, what it does and a quick start. The command line,
+  the printer channels with calibration and stop positions, and the Python API have a page each:
+  `docs/usage.md`, `docs/printing.md` and `docs/library.md`.
+- INSTALL.md describes the installation with uv alone, with a seven-day cooldown for new releases of
+  other authors' packages and a Python 3.15 that uv brings along.
+
+### Fixed
+
+- Documentation: which checks run where (CI and CodeQL do not run on a push), how a release reaches
+  PyPI (a Trusted Publisher, no token), and the licence of the preview font.
+
 ## [0.13.2] - 2026-12-13
 
 ### Changed

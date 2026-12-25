@@ -73,7 +73,7 @@ After changing a profile, regenerate them:
 
 ## Examples and notebook
 
-`examples/` holds the labels and data records the README uses; keep them valid:
+`examples/` holds the labels and data records the documentation uses; keep them valid:
 
 ```bash
 datamax-dpl validate examples/product-label.json
@@ -106,17 +106,20 @@ line there is followed by `assert _exit_code == N`: 0 where the command must suc
 The GitHub Actions workflows under `.github/workflows/` are distributed from the
 `default_cicd_public` template; change them there, not in this repository.
 
-- `default_cicd_public.yml` -- lint, type-check and test on Linux, macOS and Windows for every
-  Python version listed in the `pyproject.toml` classifiers, verify the pipx and uv installs and
-  run the notebooks.
+- `default_cicd_public.yml` -- every night and when started by hand, never on a push: lint,
+  type-check and test on Linux, macOS and Windows for every Python version listed in the
+  `pyproject.toml` classifiers, verify the pipx and uv installs and run the notebooks.
+- `codeql.yml` -- CodeQL code scanning, once a week and when started by hand.
 - `default_release_public.yml` -- on a `v*` tag, builds the artifacts and publishes them to
-  PyPI, with the `PYPI_API_TOKEN` secret when it is set and otherwise through a PyPI Trusted
-  Publisher (OIDC).
+  PyPI through a PyPI Trusted Publisher (OIDC). It runs no tests, and it stops when the repository
+  still has a `PYPI_API_TOKEN` secret.
 
 To publish a release:
 
 1. `make bump-patch` (or `bump-minor` / `bump-major`), then commit and push.
-2. `make release` tags the current version and creates the GitHub release; the tag starts
+2. `make test-all` runs Pytest and Pyright on every supported Python version; `make release`
+   refuses without a pass for exactly the released files.
+3. `make release` tags the current version and creates the GitHub release; the tag starts
    `default_release_public.yml`.
 
 ## Codecov

@@ -107,7 +107,7 @@ Every enum also accepts its JSON value (`"right"`, `90`); a strict type checker 
 ## Render options
 
 `RenderOptions` says for which printer a label is rendered. Its fields correspond to the keys of the
-`[printer]` section in [CONFIG.md](../CONFIG.md#printer-settings), but the library reads no
+`[printer]` section in [CONFIG.md](../CONFIG.md#printer-section), but the library reads no
 configuration file for them: it takes only what you pass.
 
 | Field                                                                    | Value                                                                                   |

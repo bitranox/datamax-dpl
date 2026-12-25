@@ -141,6 +141,7 @@ def test_the_sdist_carries_what_its_test_suite_reads(sdist_members: list[str]) -
     assert scripts, "no script found, so nothing below would be judged"
     # Each a file a test opens by its path from the project root.
     read_directly = {"conftest.py", ".env.example", "README.md", "CONFIG.md", "CHANGELOG.md", "pyproject.toml"}
+    read_directly |= {"docs/library.md", "docs/label-spec.md", "docs/capabilities.md"}
     needed = {path.relative_to(PROJECT_ROOT).as_posix() for path in (*fixtures, *scripts)} | read_directly
     assert not needed - set(sdist_members)
 

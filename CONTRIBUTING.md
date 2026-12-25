@@ -40,7 +40,8 @@ kind of evidence the project lacks most.
 - Small, single-purpose functions; pyright in strict mode with zero errors; Google-style
   docstrings; an `__all__` in every module.
 - Keep runtime dependencies few. Pillow stays in the optional `preview` extra. The preview's font
-  ships in `src/datamax_dpl/adapters/preview/fonts/` with its SIL OFL licence file beside it; a
+  ships in `src/datamax_dpl/adapters/preview/fonts/` with its licence beside it (Nimbus Sans, GNU
+  AGPL 3 with a font exception); a
   replacement font must cover every code page 437 and 850 character and ship its licence too.
 
 ## 5. Tests
@@ -63,4 +64,5 @@ kind of evidence the project lacks most.
 
 ## 7. Secrets
 
-Tokens (Codecov, PyPI) belong in `.env` (ignored by git) or CI secrets, never in a tracked file.
+Tokens (Codecov, GitHub) belong in `.env` (ignored by git) or CI secrets, never in a tracked file.
+Releases need none: PyPI trusts the release workflow itself.

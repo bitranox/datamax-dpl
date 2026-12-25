@@ -74,7 +74,7 @@ configured stop and the model's default are not sent either, and neither is a `p
 on a model without `<STX>Kf`, where it could go out only as `<STX>f`
 (`present_distance_unsupported`, ignored). How `stop_position` and `present_distance` rank against the
 configured stop positions and the model's default, and what a model without `<STX>f` or `<STX>Kf`
-does with them, is in the README under [Where the label stops](../README.md#where-the-label-stops).
+does with them, is in printing.md under [Where the label stops](printing.md#where-the-label-stops).
 
 `media`, `heat`, `print_speed`, `slew_speed`, `backup_speed`, `column_offset`, `row_offset` and
 `present_distance` each have a `[printer]` key of the same name that sets it for a label that sets
@@ -583,6 +583,8 @@ error level `M`, with the width of the symbol alone, rounded to 0.5 mm:
 | V20     | 97      | 666              | 36.5 mm         | 48.5 mm         |
 | V40     | 177     | 2331             | 66.5 mm         | 88.5 mm         |
 
+- **Reading them:** on an Allegro 2 a phone read printed codes up to version 20 at 4 dots per
+  module.
 - **Other versions:** a version has `17 + 4 * version` modules.
 - **Quiet zone:** the default of 4 modules on every side adds 3 mm to the width at 3 dots and 4 mm
   at 4 dots, in both directions. Plan the label for that size.

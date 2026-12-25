@@ -26,13 +26,13 @@ You can expect a first answer within 72 hours.
 
 ## Security Tooling
 
-`make test` runs these on every change, locally and in CI:
+`make test` runs these before a change is pushed, and CI runs them every night:
 
 - Bandit, static analysis for common Python security issues
 - pip-audit, dependency vulnerability scanning
 - Ruff with the `S` (flake8-bandit) and `B` (bugbear) rule sets
 
-GitHub CodeQL scans the repository every week, on pushes and on pull requests.
+GitHub CodeQL scans the repository every week.
 
 ## Dependency Policy
 

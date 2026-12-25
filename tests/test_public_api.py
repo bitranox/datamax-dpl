@@ -92,7 +92,7 @@ def test_get_config_documents_its_refusal_of_a_bad_profile() -> None:
 
 # ======================== The exception contract ========================
 
-#: What a public docstring may name besides the package's own types, each stated in the README.
+#: What a public docstring may name besides the package's own types, each stated in docs/library.md.
 _FOREIGN_RAISES = {"ValidationError", "ConfigError"}
 _RAISES_ENTRY = re.compile(r"^ {4}(\w+):", flags=re.MULTILINE)
 _NEXT_SECTION = re.compile(r"^\S", flags=re.MULTILINE)
@@ -236,7 +236,7 @@ def _lost_download_label() -> tuple[datamax_dpl.Label, RenderOptions]:
 
 
 @pytest.mark.os_agnostic
-def test_send_skips_the_upload_check_as_the_readme_says() -> None:
+def test_send_skips_the_upload_check_as_the_library_page_says() -> None:
     """The plain route raises nothing, and the format places an image the module does not hold."""
     label, options = _lost_download_label()
     modules = ImageModules(capacity=100)
@@ -247,8 +247,8 @@ def test_send_skips_the_upload_check_as_the_readme_says() -> None:
 
 
 @pytest.mark.os_agnostic
-def test_the_checked_route_the_readme_names_refuses_that_label() -> None:
-    """Built only from root names, as the sentence in README and SKILL spells it."""
+def test_the_checked_route_the_library_page_names_refuses_that_label() -> None:
+    """Built only from root names, as the sentence in docs/library.md and SKILL spells it."""
     label, options = _lost_download_label()
     modules = ImageModules(capacity=100)
     job = datamax_dpl.render(label, options)

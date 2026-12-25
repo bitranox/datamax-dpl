@@ -11,7 +11,8 @@ has been attached.
 **Repository:** https://github.com/bitranox/datamax-dpl
 **PyPI:** https://pypi.org/project/datamax-dpl/
 **Documentation:** README.md, INSTALL.md, CONFIG.md, DEVELOPMENT.md, CONTRIBUTING.md,
-docs/label-spec.md, docs/capabilities.md, docs/dpl-reference.md
+docs/usage.md, docs/library.md, docs/printing.md, docs/label-spec.md, docs/capabilities.md,
+docs/dpl-reference.md
 
 ---
 
