@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
   `docs/usage.md`, `docs/printing.md` and `docs/library.md`.
 - INSTALL.md describes the installation with uv alone, with a seven-day cooldown for new releases of
   other authors' packages and a Python 3.15 that uv brings along.
+- The package requires `lib-layered-config>=9.2.1`.
 
 ### Fixed
 
