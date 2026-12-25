@@ -43,6 +43,12 @@ classifiers = [
 
 # System packages required for CI runners (read by GitHub Actions workflow template)
 # Format: "apt_package_name" for Ubuntu, future: {"apt": "...", "brew": "...", "choco": "..."}
+[tool.pip-audit]
+# CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Pillow's ImageMath integer division and modulo can crash the
+# process. It affects every Pillow release up to 13.0.0 and none fixes it. This project never uses
+# ImageMath. Remove the entry and raise the Pillow floor once a fixed release exists.
+ignore-vulns = ["CVE-2026-137940"]
+
 [tool.ci]
 system-dependencies-ubuntu = []
 system-dependencies-macos = []
