@@ -1,101 +1,141 @@
-# Installation
+# Installing datamax-dpl
 
-datamax-dpl needs Python 3.10 or newer. Every install registers one command, `datamax-dpl`;
-`python -m datamax_dpl` runs the same CLI.
+[Back to the README](README.md)
 
-The package is on PyPI; a commit not released yet installs from GitHub.
+## Install or update uv
 
-## Extras
-
-| Extra     | Adds                          | Needed for                                                                                                                                         |
-|-----------|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `preview` | Pillow (Python 3.11 or newer) | Lettered previews: `preview` writes the text into the PNG instead of grey cells, in Nimbus Sans Bold (shipped with the package, umlauts included). |
-
-Serial printers work without an extra: pyserial is a regular dependency.
-
-## With uv (recommended)
-
-[uv](https://docs.astral.sh/uv/) installs and runs Python tools in isolated environments.
+Linux and macOS:
 
 ```bash
-# macOS/Linux
 curl -LsSf https://astral.sh/uv/install.sh | sh
-# Windows (PowerShell)
+```
+
+Windows (PowerShell):
+
+```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Run without installing:
+You already have uv? Update it:
 
 ```bash
-uvx datamax-dpl --help
-uvx --from "datamax-dpl[preview]" datamax-dpl --help
-# the current main branch from GitHub
-uvx --from git+https://github.com/bitranox/datamax-dpl datamax-dpl --help
+uv self update
 ```
 
-Install as a command line tool (isolated environment, added to PATH):
+If that answers "Self-update is only available for uv binaries installed via the standalone
+installation scripts", a package manager installed uv: update it there, for example with
+`brew upgrade uv` or `winget upgrade astral-sh.uv`.
+
+## Install datamax-dpl
+
+datamax-dpl runs on Python 3.10 to 3.15. You do not need to install Python yourself, uv brings 3.15
+along:
 
 ```bash
-uv tool install datamax-dpl
-uv tool upgrade datamax-dpl
-# the current main branch from GitHub
-uv tool install git+https://github.com/bitranox/datamax-dpl
+uv tool install --managed-python --python 3.15 --exclude-newer "7 days" --exclude-newer-package "datamax-dpl=false" --exclude-newer-package "lib-cli-exit-tools=false" --exclude-newer-package "lib-layered-config=false" --exclude-newer-package "lib-log-rich=false" datamax-dpl
 ```
 
-Add it to a project:
+- `--managed-python --python 3.15`: uv downloads its own Python 3.15. The Python of your system is not
+  used or changed.
+- `--exclude-newer "7 days"`: a cooldown. Packages released in the last seven days are skipped, so a
+  hijacked release that is pulled within that time never reaches you.
+- `--exclude-newer-package "datamax-dpl=false"`: the cooldown applies to the dependencies, not to
+  datamax-dpl itself. The other packages named this way come from the same author.
 
-```bash
-uv add datamax-dpl
-# the current main branch from GitHub
-uv add git+https://github.com/bitranox/datamax-dpl
-```
+If the shell does not find the command afterwards, run `uv tool update-shell` and open a new shell.
 
-## With pip
-
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install datamax-dpl
-# with lettered previews
-pip install "datamax-dpl[preview]"
-# the current main branch from GitHub
-pip install "git+https://github.com/bitranox/datamax-dpl"
-```
-
-## From a checkout
-
-```bash
-git clone https://github.com/bitranox/datamax-dpl.git
-cd datamax-dpl
-pip install .                  # runtime only
-pip install -e ".[dev]"        # editable, with the development tools
-```
-
-`make dev` does the editable install with uv; see [DEVELOPMENT.md](DEVELOPMENT.md).
-
-## Supply-chain note
-
-The repository commits a `uv.lock` that pins every dependency, transitive ones included, to an
-exact version and file hash, with a cooldown (`exclude-newer` under `[tool.uv]` in
-`pyproject.toml`) that leaves out releases younger than that. CI installs from the lock. The
-installable package only declares lower bounds (`>=`), so a plain `pip install` takes the newest
-release of every dependency at install time. To run the exact dependency tree CI tests, use the
-lock from a checkout:
-
-```bash
-git clone https://github.com/bitranox/datamax-dpl.git
-cd datamax-dpl
-uv sync --locked
-uv run datamax-dpl --help
-```
-
-A cooldown of your own (`uv tool install --exclude-newer "7 days" ...`) fails while the package
-requires a release of one of its own libraries that is younger than the cooldown; the
-`exclude-newer-package` table in `pyproject.toml` exempts those libraries for the lock.
-
-## Check the install
+Check the installation:
 
 ```bash
 datamax-dpl --version
-datamax-dpl info
 ```
+
+Serial printers need nothing more. [The command line](docs/usage.md) describes the commands.
+
+Try it without installing:
+
+```bash
+uvx --managed-python --python 3.15 --exclude-newer "7 days" --exclude-newer-package "datamax-dpl=false" --exclude-newer-package "lib-cli-exit-tools=false" --exclude-newer-package "lib-layered-config=false" --exclude-newer-package "lib-log-rich=false" datamax-dpl --help
+```
+
+## Lettered previews
+
+The command `preview` draws a label as a PNG. Without the `preview` extra the texts in it are grey
+cells; with it they are readable, umlauts included. The extra adds Pillow and needs Python 3.11 or
+newer. Install datamax-dpl with it, also over an existing installation:
+
+```bash
+uv tool install --managed-python --python 3.15 --exclude-newer "7 days" --exclude-newer-package "datamax-dpl=false" --exclude-newer-package "lib-cli-exit-tools=false" --exclude-newer-package "lib-layered-config=false" --exclude-newer-package "lib-log-rich=false" "datamax-dpl[preview]"
+```
+
+The texts are drawn in Nimbus Sans Bold, which comes with the package. The font has its own licence,
+the GNU AGPL 3 with a font exception:
+[LICENSE-NimbusSans.txt](src/datamax_dpl/adapters/preview/fonts/LICENSE-NimbusSans.txt).
+
+## Use datamax-dpl as a library
+
+Create a project, or go to yours:
+
+```bash
+uv init --managed-python --python 3.15 myproject
+cd myproject
+```
+
+Add the cooldown to its `pyproject.toml`:
+
+```toml
+[tool.uv]
+exclude-newer = "7 days"
+exclude-newer-package = { datamax-dpl = false, lib-cli-exit-tools = false, lib-layered-config = false, lib-log-rich = false }
+python-preference = "only-managed"
+```
+
+Add datamax-dpl, or `"datamax-dpl[preview]"` for [lettered previews](#lettered-previews):
+
+```bash
+uv add datamax-dpl
+```
+
+Update it later:
+
+```bash
+uv lock --upgrade-package datamax-dpl
+uv sync
+```
+
+[The Python API](docs/library.md) has examples for every task. `python -m datamax_dpl` runs the command
+line in the project's environment.
+
+## From source
+
+The repository commits a `uv.lock`, which pins every package, transitive ones included, to an exact
+version and file hash. This installs exactly that set:
+
+```bash
+git clone https://github.com/bitranox/datamax-dpl.git
+cd datamax-dpl
+uv sync --managed-python --python 3.15 --locked
+uv run datamax-dpl --help
+```
+
+The published package declares only lower bounds for its dependencies, so an install from PyPI
+takes the newest release of each one that the cooldown allows.
+
+To work on datamax-dpl itself, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Update
+
+```bash
+uv tool upgrade datamax-dpl
+```
+
+The Python version, the cooldown and the extra you installed with are kept.
+
+## Uninstall
+
+```bash
+uv tool uninstall datamax-dpl
+```
+
+Configuration files you created with `config-deploy` stay; [CONFIG.md](CONFIG.md#file-locations)
+lists where they are.
